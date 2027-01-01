@@ -87,7 +87,7 @@ class Wordlist:
 
 def _list_caps() -> list[CapFile]:
     out: list[CapFile] = []
-    for d in [CAP_DIR, Path("/opt/bigbox") / CAP_DIR]:
+    for d in [CAP_DIR, _REPO / CAP_DIR, Path("/opt/bigbox") / CAP_DIR]:
         if not d.exists():
             continue
         for p in d.glob("*.cap"):
@@ -533,7 +533,7 @@ class OfflineCrackerView:
             surf.blit(msg, (theme.SCREEN_W // 2 - msg.get_width() // 2,
                             theme.SCREEN_H // 2 - 20))
             sub = pygame.font.Font(None, 20).render(
-                "Looked in: /opt/bigbox/wordlists, /usr/share/wordlists",
+                f"Looked in: {_REPO / 'wordlists'}, /usr/share/wordlists",
                 True, theme.FG_DIM)
             surf.blit(sub, (theme.SCREEN_W // 2 - sub.get_width() // 2,
                             theme.SCREEN_H // 2 + 14))

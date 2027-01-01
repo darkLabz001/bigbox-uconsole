@@ -9,6 +9,7 @@ import threading
 import time
 import re
 import os
+from pathlib import Path
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
@@ -110,7 +111,10 @@ class CCTVView:
         self._start_stream_thread()
 
     def _load_manual_urls(self):
-        manual_path = "/opt/bigbox/config/manual_urls.txt"
+        _repo = Path(__file__).resolve().parents[2]
+        manual_path = str(_repo / "config/manual_urls.txt")
+        if not os.path.exists(manual_path):
+            manual_path = "/opt/bigbox/config/manual_urls.txt"
         if os.path.exists(manual_path):
             try:
                 with open(manual_path, "r") as f:

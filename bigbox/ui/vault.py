@@ -24,7 +24,8 @@ from bigbox.ui.section import Action
 if TYPE_CHECKING:
     from bigbox.app import App
 
-VAULT_IMG = Path("/opt/bigbox/vault.img")
+_REPO = Path(__file__).resolve().parents[2]
+VAULT_IMG = Path("/opt/bigbox/vault.img") if Path("/opt/bigbox").exists() else (_REPO / "vault.img")
 MAPPER_NAME = "bigbox_loot"
 MOUNT_POINT = Path("/mnt/loot")
 

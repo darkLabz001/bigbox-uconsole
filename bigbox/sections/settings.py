@@ -255,6 +255,45 @@ def _send_loot_bundle(ctx: SectionContext) -> None:
     threading.Thread(target=_worker, daemon=True).start()
 
 
+def _desktop_mode(ctx: SectionContext) -> None:
+    """Switch from BigB0X to the normal desktop (LightDM/DM)."""
+    import shutil, subprocess, threading, time
+    dm = None
+    for name in ("lightdm", "gdm3", "sddm", "lxdm"):
+        if shutil.which(name) or __import__("os").path.exists(f"/lib/systemd/system/{name}.service") or __import__("os").path.exists(f"/usr/lib/systemd/system/{name}.service"):
+            dm = name
+            break
+    if dm is None and __import__("os").path.exists("/etc/systemd/system/display-manager.service"):
+        dm = "display-manager"
+    if dm is None:
+        ctx.toast("No desktop/display manager found")
+        return
+    ctx.toast(f"Switching to desktop ({dm})...")
+
+    def _switch():
+        time.sleep(0.5)
+        # Start desktop, then stop bigbox (we are running inside bigbox.service).
+        subprocess.run(["systemctl", "unmask", dm], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["systemctl", "enable", "--now", dm], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.0)
+        subprocess.run(["systemctl", "stop", "bigbox.service"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    threading.Thread(target=_switch, daemon=True).start()
+
+
+def _bigbox_mode(_ctx: SectionContext | None = None) -> None:
+    """Helper used from desktop launchers to return to BigB0X."""
+    import subprocess, time
+    subprocess.run(["systemctl", "disable", "--now", "lightdm"], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["systemctl", "disable", "--now", "display-manager"], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["systemctl", "enable", "--now", "bigbox.service"], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def _power_menu(ctx: SectionContext) -> None:
     ctx.show_menu("Power & Audio", [
         ("Volume up",     lambda: _vol_up(ctx)),
@@ -264,6 +303,7 @@ def _power_menu(ctx: SectionContext) -> None:
         ("Audio Output",        lambda: _audio_output(ctx)),
         ("Audio Test",          lambda: _audio_test(ctx)),
         ("Emulator Audio Card", lambda: _emulator_audio_card(ctx)),
+        ("Desktop Mode",  lambda: _desktop_mode(ctx)),
         ("Reboot",        lambda: _reboot(ctx)),
         ("Power off",     lambda: _poweroff(ctx)),
     ])

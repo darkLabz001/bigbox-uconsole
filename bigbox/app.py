@@ -170,6 +170,25 @@ def save_idle_thresholds(dim_secs: int, off_secs: int) -> bool:
         return False
 
 
+
+def _desktop_mode_from_app():
+    import shutil, subprocess, threading, time, os
+    dm = None
+    for name in ("lightdm", "gdm3", "sddm", "lxdm"):
+        if shutil.which(name) or os.path.exists(f"/lib/systemd/system/{name}.service") or os.path.exists(f"/usr/lib/systemd/system/{name}.service"):
+            dm = name
+            break
+    if dm is None and os.path.exists("/etc/systemd/system/display-manager.service"):
+        dm = "display-manager"
+    if dm is None:
+        return
+    def _switch():
+        time.sleep(0.5)
+        subprocess.run(["systemctl", "unmask", dm], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["systemctl", "enable", "--now", dm], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.0)
+        subprocess.run(["systemctl", "stop", "bigbox.service"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    threading.Thread(target=_switch, daemon=True).start()
 class App:
     def __init__(self) -> None:
         self.dev_mode = bool(os.environ.get("BIGBOX_DEV"))
@@ -1408,6 +1427,7 @@ class App:
         actions = [
             ("Back to Tool", lambda: None),
             ("Reboot", lambda: subprocess.run(["systemctl", "reboot"])),
+            ("Desktop Mode", lambda: _desktop_mode_from_app()),
             ("Power Off", lambda: subprocess.run(["systemctl", "poweroff"])),
         ]
         if self.dev_mode:

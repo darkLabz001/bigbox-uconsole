@@ -150,7 +150,8 @@ class WifiMultiToolView:
         self.LOOT_DIR.mkdir(parents=True, exist_ok=True)
         # Use an absolute path for prefix to be safe
         ts = datetime.now().strftime("%H%M%S")
-        prefix = (Path("/opt/bigbox") / self.LOOT_DIR / f"scan_{ts}").absolute()
+        _base = Path("/opt/bigbox") if Path("/opt/bigbox").exists() else Path(__file__).resolve().parents[2]
+        prefix = (_base / self.LOOT_DIR / f"scan_{ts}").absolute()
         self._capture_csv_path = Path(str(prefix) + "-01.csv")
         
         print(f"[wifi] Starting scan: {prefix}")
@@ -163,7 +164,8 @@ class WifiMultiToolView:
     def _start_airodump_target(self) -> None:
         ap = self.targeted_ap
         ts = datetime.now().strftime("%H%M%S")
-        prefix = (Path("/opt/bigbox") / self.LOOT_DIR / f"handshake_{ap.essid or 'hidden'}_{ts}").absolute()
+        _base = Path("/opt/bigbox") if Path("/opt/bigbox").exists() else Path(__file__).resolve().parents[2]
+        prefix = (_base / self.LOOT_DIR / f"handshake_{ap.essid or 'hidden'}_{ts}").absolute()
         self._capture_csv_path = Path(str(prefix) + "-01.csv")
         
         self.master_fd, self.slave_fd = pty.openpty()

@@ -19,7 +19,15 @@ ROT="${BIGBOX_ROTATE:-right}"
 # might see HDMI-1. Be defensive — apply to whatever's actually attached.
 OUTPUT="$(xrandr --query 2>/dev/null | awk '/ connected/{print $1; exit}')"
 if [ -n "$OUTPUT" ]; then
-    xrandr --output "$OUTPUT" --rotate "$ROT" 2>/dev/null || true
+    # Allow BIGBOX_ROTATE=none/skip to leave the display as-is (useful when
+    # the OS image already configured the uConsole panel orientation).
+    case "$ROT" in
+        none|skip|off)
+            ;;
+        *)
+            xrandr --output "$OUTPUT" --rotate "$ROT" 2>/dev/null || true
+            ;;
+    esac
 fi
 
 # Keep the panel awake — both X-side and DPMS-side.
@@ -27,4 +35,9 @@ xset s off       2>/dev/null || true
 xset -dpms       2>/dev/null || true
 xset s noblank   2>/dev/null || true
 
-exec /opt/bigbox/.venv/bin/python -m bigbox
+PYBIN="/opt/bigbox/.venv/bin/python"
+if [ ! -x "$PYBIN" ]; then
+    PYBIN="/usr/bin/python3"
+fi
+cd /opt/bigbox
+exec "$PYBIN" -m bigbox

@@ -24,7 +24,10 @@ class ThemeManagerView:
         self.error_msg = ""
         self.status_msg = ""
         
-        self.themes_dir = Path("/opt/bigbox/config/themes")
+        repo = Path(__file__).resolve().parents[2]
+        self.themes_dir = repo / "config/themes"
+        if not self.themes_dir.exists():
+            self.themes_dir = Path("/opt/bigbox/config/themes")
         # Fallback to local dev directory if not on Pi
         if not self.themes_dir.exists():
             self.themes_dir = Path(__file__).resolve().parents[2] / "config" / "themes"

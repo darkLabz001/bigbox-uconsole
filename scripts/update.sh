@@ -60,6 +60,52 @@ echo "STATUS: Initializing..."
 echo "PROGRESS: 2"
 cd "$REPO_DIR" || fail "cannot cd to $REPO_DIR"
 
+# --- app-mode (no takeover) ------------------------------------------------
+# When running as a normal app (not appliance service), do a safe repo+pip
+# update only. No apt, no systemd, no /opt paths required.
+APP_MODE=0
+if [[ "${BIGBOX_APP_MODE:-0}" == "1" ]]; then
+  APP_MODE=1
+elif [[ "$REPO_DIR" != "/opt/bigbox" ]] && ! systemctl is-active --quiet bigbox.service 2>/dev/null && ! systemctl is-enabled --quiet bigbox.service 2>/dev/null; then
+  APP_MODE=1
+fi
+
+if [[ "$APP_MODE" == "1" ]]; then
+  echo "STATUS: Checking for updates (app mode)..."
+  BRANCH=$(git rev-parse --abbrev-ref HEAD 2>>"$LOG")
+  [ -n "$BRANCH" ] || fail "not on a branch"
+  if ! bounded 120 git -c credential.helper= -c core.askpass=true fetch origin "$BRANCH"; then
+    LAST_ERR=$(tail -n 2 "$LOG" | tr '
+' ' ')
+    fail "fetch failed: $LAST_ERR"
+  fi
+  LOCAL=$(git rev-parse HEAD 2>>"$LOG")
+  REMOTE=$(git rev-parse "origin/$BRANCH" 2>>"$LOG")
+  if [ "$LOCAL" = "$REMOTE" ]; then
+    echo "STATUS: Already up to date"
+    echo "PROGRESS: 100"
+    echo "Already up to date."
+    exit 0
+  fi
+  echo "STATUS: Applying updates..."
+  if ! silent git reset --hard "origin/$BRANCH"; then
+    fail "git reset failed"
+  fi
+  echo "PROGRESS: 60"
+  echo "STATUS: Updating python packages..."
+  PIPBIN="$REPO_DIR/.venv/bin/pip"
+  PYBIN="$REPO_DIR/.venv/bin/python"
+  if [ -x "$PIPBIN" ]; then
+    bounded 300 "$PIPBIN" install --prefer-binary -r requirements.txt >>"$LOG" 2>&1 || echo "Warning: pip install had issues" >>"$LOG"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m pip install --user --prefer-binary -r requirements.txt >>"$LOG" 2>&1 || echo "Warning: pip install had issues" >>"$LOG"
+  fi
+  echo "PROGRESS: 100"
+  echo "STATUS: Update complete - restart BigB0X"
+  echo "Update complete. Close and reopen BigB0X to use the new version."
+  exit 0
+fi
+
 # Pre-flight: on Raspberry Pi installs whose bootloader does *not* load an
 # initramfs (the default — `cmdline.txt` boots the kernel directly), the
 # `initramfs-tools` postinst hook periodically fails on apt upgrades with

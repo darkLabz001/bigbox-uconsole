@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=BigB0X
+Comment=BigB0X pentesting toolkit (uConsole/Kali)
+Exec=sh -c '"$(dirname "%k")/run.sh"'
+Terminal=false
+Categories=Security;Utility;

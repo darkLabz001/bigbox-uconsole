@@ -112,7 +112,10 @@ def _email_harvest(ctx: SectionContext) -> None:
         v = (val or "").strip().lower()
         if not v:
             return
-        bin_path = "/opt/bigbox/.venv/bin/theHarvester"
+        repo = Path(__file__).resolve().parents[2]
+        bin_path = str(repo / ".venv/bin/theHarvester")
+        if not os.path.exists(bin_path):
+            bin_path = "/opt/bigbox/.venv/bin/theHarvester"
         ctx.run_streaming(
             f"theHarvester · {v}",
             ["stdbuf", "-oL",

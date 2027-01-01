@@ -12,8 +12,26 @@
 # Run as root (sudo ./scripts/install.sh) on the uConsole.
 set -euo pipefail
 
+if [[ "${1:-}" == "--appliance" ]]; then
+    shift
+elif [[ "${BIGBOX_APPLIANCE:-0}" == "1" ]]; then
+    :
+else
+    cat <<'MSG'
+This installer is the APPLIANCE/BOOT-TAKEOVER mode (starts BigB0X on boot and disables the desktop manager).
+
+If you want BigB0X as a normal app (open/close, NO takeover), run:
+  ./run.sh
+  # or: ./scripts/install-app.sh   (adds a desktop launcher)
+
+If you REALLY want appliance/boot mode, run:
+  sudo ./scripts/install.sh --appliance
+MSG
+    exit 2
+fi
+
 if [[ $EUID -ne 0 ]]; then
-    echo "must run as root: sudo $0"
+    echo "must run as root: sudo $0 --appliance"
     exit 1
 fi
 
@@ -28,15 +46,16 @@ echo "    target:  $INSTALL_DIR"
 
 # --- 1. apt packages ----------------------------------------------------------
 echo "==> apt packages"
-apt-get update
+apt-get update || true
 
 # Required for bigbox + its X session to run. If these fail we want to know.
 apt-get install -y --no-install-recommends \
-    python3 python3-venv python3-pip \
-    python3-pygame python3-serial rfkill \
-    alsa-utils libturbojpeg0 \
-    xserver-xorg xinit x11-xserver-utils \
-    curl ca-certificates fonts-dejavu-core unzip
+    python3 python3-venv python3-pip python3-dev build-essential libffi-dev libssl-dev \
+    python3-pygame python3-serial python3-evdev python3-pil \
+    alsa-utils libturbojpeg0 rfkill \
+    xserver-xorg xinit x11-xserver-utils xterm xdotool unclutter dbus-x11 \
+    curl ca-certificates fonts-dejavu-core unzip \
+    git rsync iw iproute2 network-manager bluez psmisc procps usbutils
 
 # Optional tools/emulators, installed best-effort. Several are missing on some
 # repos/images (mgba-sdl / pcsxr / mednafen are absent on Kali arm64; tor and
@@ -126,10 +145,13 @@ if [[ ! -d "$INSTALL_DIR/.git" ]]; then
     pushd "$INSTALL_DIR" >/dev/null
     git init -q
     git remote add origin "$REPO_URL"
-    git fetch --quiet origin main
-    git reset --hard origin/main
-    git branch --set-upstream-to=origin/main main 2>/dev/null \
-        || git checkout -B main --track origin/main
+    if git fetch --quiet origin main 2>/dev/null; then
+        git reset --hard origin/main || true
+        git branch --set-upstream-to=origin/main main 2>/dev/null \
+            || git checkout -B main --track origin/main || true
+    else
+        echo "  (git fetch skipped/offline - OTA will work once online)"
+    fi
     popd >/dev/null
 else
     # Already a git checkout — make sure origin points at the expected
@@ -151,8 +173,12 @@ echo "==> python venv"
 if [[ ! -d "$INSTALL_DIR/.venv" ]]; then
     python3 -m venv --system-site-packages "$INSTALL_DIR/.venv"
 fi
-"$INSTALL_DIR/.venv/bin/pip" install --upgrade pip
-"$INSTALL_DIR/.venv/bin/pip" install -r "$INSTALL_DIR/requirements.txt"
+"$INSTALL_DIR/.venv/bin/pip" install --upgrade pip wheel setuptools
+"$INSTALL_DIR/.venv/bin/pip" install --prefer-binary -r "$INSTALL_DIR/requirements.txt" || {
+    echo "!! pip install had errors; retrying without optional-heavy packages"
+    grep -vE '^(pandas|numpy|openai|sqlalchemy|python-nmap|flask|flask-socketio|flask-cors)$' "$INSTALL_DIR/requirements.txt" > /tmp/bigbox-reqs-min.txt
+    "$INSTALL_DIR/.venv/bin/pip" install --prefer-binary -r /tmp/bigbox-reqs-min.txt || echo "!! pip deps incomplete (will still work for core tools; rerun install when online)"
+}
 
 # NOTE: we intentionally do NOT touch /boot/firmware/config.txt — ClockworkOS
 # ships with the right MIPI panel + audio config for the uConsole, and the
@@ -163,7 +189,7 @@ fi
 # Idempotent installer — see scripts/install-osint.sh for what it does.
 if [[ -x "$REPO_DIR/scripts/install-osint.sh" ]]; then
     echo "==> OSINT tools"
-    "$REPO_DIR/scripts/install-osint.sh"
+    "$REPO_DIR/scripts/install-osint.sh" || echo "  (OSINT tools install failed/skipped)"
 fi
 
 # --- 5. systemd service + OTA update timer (timer is installed but disabled) -
@@ -172,6 +198,17 @@ install -m 0644 "$REPO_DIR/scripts/bigbox.service" /etc/systemd/system/bigbox.se
 install -m 0644 "$REPO_DIR/scripts/bigbox-update.service" /etc/systemd/system/bigbox-update.service
 install -m 0644 "$REPO_DIR/scripts/bigbox-update.timer"   /etc/systemd/system/bigbox-update.timer
 systemctl daemon-reload
+
+# BigB0X owns vt1 via xinit; a display manager would fight it for the display.
+if [[ "${BIGBOX_KEEP_DM:-0}" != "1" ]]; then
+    for dm in lightdm gdm3 sddm lxdm display-manager; do
+        if systemctl is-enabled --quiet "$dm" 2>/dev/null || systemctl is-active --quiet "$dm" 2>/dev/null; then
+            echo "==> disabling display manager: $dm (set BIGBOX_KEEP_DM=1 to keep it)"
+            systemctl disable --now "$dm" 2>/dev/null || true
+        fi
+    done
+fi
+
 systemctl enable bigbox.service
 
 # /etc/bigbox is the config-override directory — buttons.toml lives here so

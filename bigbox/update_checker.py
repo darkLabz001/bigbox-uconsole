@@ -53,15 +53,23 @@ class UpdateChecker:
                 print("[update_checker] fetch failed after retries")
                 return False
 
+            try:
+                branch = subprocess.check_output(
+                    ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+                    text=True, stderr=subprocess.DEVNULL, timeout=5,
+                ).strip() or "main"
+            except Exception:
+                branch = "main"
+
             res = subprocess.check_output(
-                ["git", "rev-list", "--count", "main..origin/main"],
+                ["git", "rev-list", "--count", f"{branch}..origin/{branch}"],
                 text=True, stderr=subprocess.DEVNULL,
                 timeout=10,
             ).strip()
 
             count = int(res)
             if count > 0:
-                print(f"[update_checker] found {count} new commits")
+                print(f"[update_checker] found {count} new commits on {branch}")
             return count > 0
         except Exception as e:
             print(f"[update_checker] check failed: {e}")
