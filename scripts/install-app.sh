@@ -8,9 +8,13 @@ cd "$ROOT"
 echo "==> BigB0X app install (no system takeover)"
 BIGBOX_SKIP_LAUNCH=1 "$ROOT/run.sh"
 
-# Desktop launcher (user-local)
+# Desktop launcher + icon (user-local, no system takeover)
 APPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-mkdir -p "$APPDIR"
+ICONDIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
+mkdir -p "$APPDIR" "$ICONDIR"
+if [ -f "$ROOT/assets/demon.png" ]; then
+  cp "$ROOT/assets/demon.png" "$ICONDIR/bigbox.png"
+fi
 cat > "$APPDIR/bigbox.desktop" << DESK
 [Desktop Entry]
 Type=Application
@@ -20,7 +24,8 @@ Exec=$ROOT/run.sh
 Path=$ROOT
 Terminal=false
 Categories=Security;Utility;Game;
-Icon=utilities-terminal
+Icon=bigbox
+StartupNotify=false
 DESK
 chmod +x "$APPDIR/bigbox.desktop" "$ROOT/run.sh"
 echo "==> Installed launcher: $APPDIR/bigbox.desktop"
