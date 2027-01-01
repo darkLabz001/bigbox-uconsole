@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=BigB0X
-Comment=BigB0X toolkit (opens as an app, no system takeover)
+Name=BigBox
+Comment=BigBox app (opens/closes normally, no system takeover)
 Exec=./run.sh
 Path=.
 Terminal=false

@@ -21,7 +21,7 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 install_system_deps() {
   if ! is_debian_like; then
-    echo "[bigbox] Non-Debian system detected; skipping apt deps (install equivalents manually)."
+    echo "[BigBox] Non-Debian system detected; skipping apt deps (install equivalents manually)."
     return 0
   fi
   if ! have apt-get; then return 0; fi
@@ -41,33 +41,33 @@ install_system_deps() {
   if ((${#missing[@]} == 0)); then
     return 0
   fi
-  echo "[bigbox] Missing system packages: ${missing[*]}"
+  echo "[BigBox] Missing system packages: ${missing[*]}"
   if [[ "${BIGBOX_SKIP_APT:-0}" == "1" ]]; then
-    echo "[bigbox] BIGBOX_SKIP_APT=1 set; skipping apt install."
+    echo "[BigBox] BIGBOX_SKIP_APT=1 set; skipping apt install."
     return 0
   fi
   if [[ "$(id -u)" -eq 0 ]]; then
     apt-get update || true
     for p in "${missing[@]}"; do apt-get install -y --no-install-recommends "$p" || true; done
   elif have sudo; then
-    echo "[bigbox] Installing system deps via sudo apt (you may be prompted)..."
+    echo "[BigBox] Installing system deps via sudo apt (you may be prompted)..."
     sudo apt-get update || true
     for p in "${missing[@]}"; do sudo apt-get install -y --no-install-recommends "$p" || true; done
   else
-    echo "[bigbox] sudo not available; run as root or install deps manually."
+    echo "[BigBox] sudo not available; run as root or install deps manually."
   fi
 }
 
 ensure_venv() {
   if [[ ! -x "$PY" ]]; then
-    echo "[bigbox] Creating virtualenv..."
+    echo "[BigBox] Creating virtualenv..."
     python3 -m venv --system-site-packages "$VENV"
   fi
   if [[ ! -f "$STAMP" ]]; then
-    echo "[bigbox] Installing Python dependencies..."
+    echo "[BigBox] Installing Python dependencies..."
     "$PIP" install --upgrade pip wheel setuptools >/dev/null
     "$PIP" install --prefer-binary -r "$ROOT/requirements.txt" || {
-      echo "[bigbox] Retrying with minimal deps..."
+      echo "[BigBox] Retrying with minimal deps..."
       grep -vE '^(pandas|numpy|openai|sqlalchemy|python-nmap|flask|flask-socketio|flask-cors)$' "$ROOT/requirements.txt" > /tmp/bigbox-reqs-min.txt
       "$PIP" install --prefer-binary -r /tmp/bigbox-reqs-min.txt || true
     }
@@ -79,7 +79,7 @@ install_system_deps
 ensure_venv
 
 if [[ "${BIGBOX_SKIP_LAUNCH:-0}" == "1" ]]; then
-  echo "[bigbox] Setup complete. Launch with: $ROOT/run.sh"
+  echo "[BigBox] Setup complete. Launch with: $ROOT/run.sh"
   exit 0
 fi
 
@@ -89,5 +89,5 @@ if [[ "${BIGBOX_FULLSCREEN:-0}" != "1" ]]; then
   export BIGBOX_DEV=1
 fi
 
-echo "[bigbox] Starting (close window or Ctrl+C to exit)..."
+echo "[BigBox] Starting (close window or Ctrl+C to exit)..."
 exec "$PY" -m bigbox "$@"

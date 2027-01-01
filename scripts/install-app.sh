@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-echo "==> BigB0X app install (no system takeover)"
+echo "==> BigBox app install (no system takeover)"
 BIGBOX_SKIP_LAUNCH=1 "$ROOT/run.sh"
 
 # Desktop launcher + icon (user-local, no system takeover)
@@ -18,8 +18,8 @@ fi
 cat > "$APPDIR/bigbox.desktop" << DESK
 [Desktop Entry]
 Type=Application
-Name=BigB0X
-Comment=BigB0X toolkit (opens as an app, no system takeover)
+Name=BigBox
+Comment=BigBox app (opens/closes normally, no system takeover)
 Exec=$ROOT/run.sh
 Path=$ROOT
 Terminal=false
@@ -29,5 +29,5 @@ StartupNotify=false
 DESK
 chmod +x "$APPDIR/bigbox.desktop" "$ROOT/run.sh"
 echo "==> Installed launcher: $APPDIR/bigbox.desktop"
-echo "==> Run anytime by opening BigB0X, or: $ROOT/run.sh"
+echo "==> Run anytime by opening BigBox, or: $ROOT/run.sh"
 echo "    Close the window to exit. No boot service / no takeover."

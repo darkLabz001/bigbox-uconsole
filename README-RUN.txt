@@ -1,9 +1,9 @@
-BigB0X - normal app mode (no system takeover)
+BigBox App - normal app mode (no system takeover)
 =============================================
 
 Get it (any uConsole / Debian / Kali / Linux desktop):
-  git clone https://github.com/darkLabz001/bigbox-uconsole.git
-  cd bigbox-uconsole
+  git clone https://github.com/darkLabz001/bigbox-uconsole.git bigbox
+  cd bigbox
   ./run.sh
 
 Optional (adds a desktop launcher, still NO boot takeover):
@@ -12,7 +12,7 @@ Optional (adds a desktop launcher, still NO boot takeover):
 What it does:
 - installs missing system deps via apt (Debian/Kali) when possible
 - creates .venv and installs Python deps
-- launches BigB0X as a normal app (close the window to exit)
+- launches BigBox as a normal app (close the window to exit)
 
 Options:
   BIGBOX_FULLSCREEN=1 ./run.sh   # fullscreen app (still just an app, no takeover)
